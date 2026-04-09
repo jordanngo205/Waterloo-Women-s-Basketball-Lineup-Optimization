@@ -1,0 +1,26 @@
+scenario,lineup_name,lineup_score,slot,player_name,position,composite_score,offense_score,defense_score,reliability_score
+single_injury::Ghiselle Poblete,best_available,2.999,1,Jaime Newell,Forward,0.969,0.587,1.786,0.999
+single_injury::Ghiselle Poblete,best_available,2.999,2,Carina Fiore,Forward,0.463,0.381,0.286,0.908
+single_injury::Ghiselle Poblete,best_available,2.999,3,Kymora Stafford,Guard,0.39,0.11,0.595,0.905
+single_injury::Ghiselle Poblete,best_available,2.999,4,Simran Lail,Guard,0.318,0.527,-0.335,0.561
+single_injury::Ghiselle Poblete,best_available,2.999,5,Olivia Tomlin,Guard,0.196,0.033,0.136,0.718
+single_injury::Jaime Newell,best_available,2.782,1,Ghiselle Poblete,Guard,0.977,1.307,0.276,0.945
+single_injury::Jaime Newell,best_available,2.782,2,Carina Fiore,Forward,0.463,0.381,0.286,0.908
+single_injury::Jaime Newell,best_available,2.782,3,Kymora Stafford,Guard,0.39,0.11,0.595,0.905
+single_injury::Jaime Newell,best_available,2.782,4,Simran Lail,Guard,0.318,0.527,-0.335,0.561
+single_injury::Jaime Newell,best_available,2.782,5,Olivia Tomlin,Guard,0.196,0.033,0.136,0.718
+single_injury::Carina Fiore,best_available,3.408,1,Ghiselle Poblete,Guard,0.977,1.307,0.276,0.945
+single_injury::Carina Fiore,best_available,3.408,2,Jaime Newell,Forward,0.969,0.587,1.786,0.999
+single_injury::Carina Fiore,best_available,3.408,3,Kymora Stafford,Guard,0.39,0.11,0.595,0.905
+single_injury::Carina Fiore,best_available,3.408,4,Simran Lail,Guard,0.318,0.527,-0.335,0.561
+single_injury::Carina Fiore,best_available,3.408,5,Olivia Tomlin,Guard,0.196,0.033,0.136,0.718
+single_injury::Kymora Stafford,best_available,3.62,1,Ghiselle Poblete,Guard,0.977,1.307,0.276,0.945
+single_injury::Kymora Stafford,best_available,3.62,2,Jaime Newell,Forward,0.969,0.587,1.786,0.999
+single_injury::Kymora Stafford,best_available,3.62,3,Carina Fiore,Forward,0.463,0.381,0.286,0.908
+single_injury::Kymora Stafford,best_available,3.62,4,Simran Lail,Guard,0.318,0.527,-0.335,0.561
+single_injury::Kymora Stafford,best_available,3.62,5,Olivia Tomlin,Guard,0.196,0.033,0.136,0.718
+single_injury::Simran Lail,best_available,3.694,1,Ghiselle Poblete,Guard,0.977,1.307,0.276,0.945
+single_injury::Simran Lail,best_available,3.694,2,Jaime Newell,Forward,0.969,0.587,1.786,0.999
+single_injury::Simran Lail,best_available,3.694,3,Carina Fiore,Forward,0.463,0.381,0.286,0.908
+single_injury::Simran Lail,best_available,3.694,4,Kymora Stafford,Guard,0.39,0.11,0.595,0.905
+single_injury::Simran Lail,best_available,3.694,5,Olivia Tomlin,Guard,0.196,0.033,0.136,0.718

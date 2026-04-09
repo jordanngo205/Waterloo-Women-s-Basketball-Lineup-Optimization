@@ -1,0 +1,8 @@
+scenario,injured_players,lineup_score,fit_bonus,total_player_value,starters
+baseline,No injuries,3.7494,0.7862,2.9632,"Ghiselle Poblete, Jaime Newell, Carina Fiore, Simran Lail, Kymora Stafford"
+ghiselle_poblete_out,Ghiselle Poblete,2.4475,0.5426,1.9049,"Jaime Newell, Carina Fiore, Simran Lail, Kymora Stafford, Olivia Tomlin"
+jaime_newell_out,Jaime Newell,2.7247,0.5995,2.1252,"Ghiselle Poblete, Carina Fiore, Simran Lail, Kymora Stafford, Olivia Tomlin"
+carina_fiore_out,Carina Fiore,3.4406,0.7895,2.6511,"Ghiselle Poblete, Jaime Newell, Simran Lail, Kymora Stafford, Olivia Tomlin"
+simran_lail_out,Simran Lail,3.3986,0.6596,2.7389,"Ghiselle Poblete, Jaime Newell, Carina Fiore, Kymora Stafford, Olivia Tomlin"
+kymora_stafford_out,Kymora Stafford,3.5506,0.7877,2.763,"Ghiselle Poblete, Jaime Newell, Carina Fiore, Simran Lail, Olivia Tomlin"
+top_two_starters_out,"Ghiselle Poblete, Jaime Newell",1.3798,0.3547,1.0251,"Carina Fiore, Simran Lail, Kymora Stafford, Olivia Tomlin, Yemi Oladipo"

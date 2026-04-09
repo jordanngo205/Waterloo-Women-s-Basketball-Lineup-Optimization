@@ -1,0 +1,524 @@
+\documentclass[12pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[final]{graphicx}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{setspace}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue
+}
+
+\graphicspath{{assets/}{docs/assets/}}
+\setkeys{Gin}{draft=false}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+\setlength{\LTpre}{0pt}
+\setlength{\LTpost}{0pt}
+\renewcommand{\arraystretch}{1.15}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+{\Large MSE 433 Individual Project \par}
+\vspace{1.2cm}
+{\huge \textbf{Waterloo Warriors Women's Basketball \\ Starting Lineup Optimization} \par}
+\vspace{1.4cm}
+{\Large Case Study Report \par}
+\vspace{1.6cm}
+{\large Jordan Ngo \\ 20943188 \par}
+\vspace{0.8cm}
+\vfill
+{\large April 6, 2026 \par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{Problem Understanding}
+
+This project develops a box-score-based decision-support model to recommend the Waterloo Warriors women's basketball team's best starting five. The underlying coaching problem is not just to identify the five strongest individual players, but to identify the five-player combination that is expected to provide the best overall team performance while still satisfying realistic basketball constraints.
+
+That distinction matters. If the analysis were framed only as a player ranking exercise, the output could easily become unrealistic. A naive model might over-select scorers, produce a guard-heavy lineup, or overreact to strong per-minute statistics posted by players who played very limited minutes. In practice, a starting lineup must balance shot creation, efficiency, spacing, rebounding, interior presence, and basic positional structure. For that reason, this report frames the task as a constrained lineup optimization problem rather than as a simple ``top five players'' list.
+
+The project also addresses contingency planning. Coaches rarely make lineup decisions in a fully stable setting. Players can be unavailable because of injury or illness, and the strongest lineup against one opponent is not always the same as the strongest lineup against another. To reflect that reality, the model is solved in three settings:
+
+\begin{itemize}[leftmargin=1.5em]
+    \item a baseline scenario with the full roster available,
+    \item single-player and two-player injury scenarios, and
+    \item opponent-adjusted scenarios based on league-wide box score tendencies.
+\end{itemize}
+
+The Waterloo dataset used in this project contains 265 player-game rows across 26 games and 14 rostered players. League-wide women's box score data was used to build a coarse opponent-adjustment layer. The raw game-report source for these box scores is \href{https://usportshoops.ca}{usportshoops.ca}. This source is well matched to the project question because it provides the player-level minutes, shooting splits, rebounds, assists, turnovers, steals, blocks, fouls, and points needed to build a transparent box-score-based lineup model. Since only box scores were used, the resulting model should be interpreted as a transparent and reproducible decision-support tool rather than as a perfect estimate of true on-court lineup impact.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{usportshoops_game_report_example.png}
+\caption{Example U SPORTS women's game report from \href{https://usportshoops.ca}{usportshoops.ca} (Waterloo vs.\ York, October 25, 2025), illustrating the raw box score format used to build the dataset.}
+\label{fig:usportshoops-game-report}
+\end{figure}
+
+\section{Integration of Skills}
+
+This case study integrates multiple Management Engineering skills into a single analytical workflow, and those skills map directly to several courses in the Waterloo Management Engineering curriculum.
+
+\subsection{Statistical Data Analysis}
+
+The first part of the workflow is statistical and is most closely connected to \textbf{MSCI 251 Probability and Statistics 1} and \textbf{MSCI 253 Probability and Statistics 2}. Raw player-game box scores were cleaned, aggregated, standardized, and transformed into comparable season-level indicators. Per-game totals alone are not sufficient because Waterloo players had different workloads and roles. To correct for that, the model used per-40-minute rate statistics as well as shooting efficiency metrics such as effective field-goal percentage and true shooting percentage. The use of standardization, comparative metrics, and structured performance analysis reflects the statistics foundation developed in those courses.
+
+\subsection{Modeling and Quantitative Decision Support}
+
+The second part of the workflow is quantitative modeling and decision support, which connects most directly to \textbf{MSCI 436 Decision Support Systems}. Instead of using a black-box predictive model, the project defines offensive value, defensive value, and reliability separately. This is useful because it makes the scoring logic easy to interpret. Coaches and readers can see \emph{why} one player ranks above another instead of receiving only a single opaque score. This is consistent with the decision-support mindset of building a model that helps a human decision-maker evaluate options under structured assumptions rather than replacing judgment entirely.
+
+\subsection{Operations Research and Optimization}
+
+Once player scores are available, the final decision problem becomes an optimization problem. This part of the project is most closely tied to \textbf{MSCI 331 Introduction to Optimization} and \textbf{MSCI 332 Deterministic Optimization Models and Methods}. Letting each player either be selected or not selected creates a binary lineup decision. The goal is to maximize lineup quality subject to basketball constraints such as exactly five players, at least two guards, at least one forward, and injury exclusions when applicable. Because Waterloo's roster is small, the project solves this exactly by enumerating all feasible five-player combinations rather than relying on a heuristic search. The formulation of decision variables, objective functions, and constraints follows the same modeling logic used in optimization coursework.
+
+\subsection{Scenario Analysis}
+
+The final layer of the project is scenario analysis, which again reflects ideas from \textbf{MSCI 436 Decision Support Systems} and the broader Management Engineering emphasis on decision-making under changing conditions. The same model can be re-solved under disrupted roster conditions or under different opponent profiles. This turns the model into a planning tool rather than just a descriptive ranking exercise.
+
+\subsection{Programming and Data Structuring}
+
+The implementation side of the study also draws on \textbf{MSCI 121 Introduction to Computer Programming}, \textbf{MSCI 240 Algorithms and Data Structures}, and \textbf{MSCI 245 Databases and Software Design}. These courses are reflected in the data-cleaning workflow, the aggregation of box score records into player summaries, the structured handling of scenario inputs, and the code used to evaluate all feasible lineups in a reproducible way. Even though this project is analytical in nature, it still relies on core programming and data-handling skills from the Management Engineering curriculum.
+
+\section{Methodology Rigor}
+
+\subsection{Data Representation and Feature Construction}
+
+Each Waterloo player's game-level box scores were aggregated into season-level summaries. The metrics used in the model were:
+
+\begin{itemize}[leftmargin=1.5em]
+    \item average minutes,
+    \item games played,
+    \item points, rebounds, assists, steals, blocks, turnovers, and fouls,
+    \item points per 40 minutes,
+    \item rebounds per 40 minutes,
+    \item assists per 40 minutes,
+    \item steals per 40 minutes,
+    \item blocks per 40 minutes,
+    \item turnovers per 40 minutes,
+    \item three-pointers made per 40 minutes,
+    \item effective field-goal percentage (\texttt{eFG\%}), and
+    \item true shooting percentage (\texttt{TS\%}).
+\end{itemize}
+
+Figure~\ref{fig:usportshoops-game-report} shows a representative raw game report from \href{https://usportshoops.ca}{usportshoops.ca}. That source format is suitable for this study because it records the exact player-level box score fields required to construct the season summaries used in the model.
+
+Two of the efficiency metrics require brief definition. Effective field-goal percentage accounts for the added value of three-point shots, while true shooting percentage incorporates field-goal attempts, free-throw attempts, and total points scored. In particular, true shooting percentage was calculated as
+
+\[
+\text{TS\%} = \frac{\text{Points}}{2 \times (\text{FGA} + 0.44 \times \text{FTA})},
+\]
+
+using season totals for each player rather than averaging game-level true shooting values. This was done because TS\% is intended to represent overall scoring efficiency across all shot types.
+
+To place all features on a comparable scale, each metric was standardized using a z-score across the Waterloo roster:
+
+\[
+z_{ik} = \frac{x_{ik} - \mu_k}{\sigma_k},
+\]
+
+where \(x_{ik}\) is player \(i\)'s value for metric \(k\), \(\mu_k\) is the roster mean for metric \(k\), and \(\sigma_k\) is the corresponding standard deviation.
+
+This step is important because the model combines features with different units. For example, rebounds per 40, TS\%, and games played cannot be meaningfully added together without standardization.
+
+\subsection{Player Scoring Model}
+
+Three component scores were defined: offensive score, defensive score, and reliability score.
+
+\subsubsection{Offensive Score}
+
+\begin{equation*}
+\begin{aligned}
+\text{Offense}_i ={}& 0.22\, z(\text{TS\%})
+    + 0.18\, z(\text{eFG\%})
+    + 0.25\, z(\text{Points}/40) \\
+& + 0.15\, z(\text{Assists}/40)
+    + 0.10\, z(\text{3PM}/40)
+    - 0.10\, z(\text{Turnovers}/40)
+\end{aligned}
+\end{equation*}
+
+This score rewards efficient scoring, scoring volume, playmaking, and spacing, while penalizing turnover pressure.
+
+\subsubsection{Defensive Score}
+
+\begin{equation*}
+\begin{aligned}
+\text{Defense}_i ={}& 0.45\, z(\text{Rebounds}/40)
+    + 0.25\, z(\text{Steals}/40) \\
+& + 0.20\, z(\text{Blocks}/40)
+    - 0.10\, z(\text{Fouls}/40)
+\end{aligned}
+\end{equation*}
+
+This score uses box-score defensive proxies. Rebounding received the largest weight because it is one of the most stable indicators of inside defensive impact available in a box-score-only model.
+
+\subsubsection{Reliability Score}
+
+\[
+\text{Reliability}_i =
+0.60\, z(\text{Average Minutes}) +
+0.40\, z(\text{Games Played})
+\]
+
+The reliability term was designed to discount players whose per-minute numbers may be strong but whose usage was limited. Average minutes was weighted more heavily than games played because coach trust and sustained on-court role are better reflected by minutes than by appearance counts alone.
+
+\subsubsection{Composite Score}
+
+The final player composite score was:
+
+\[
+\text{Composite}_i =
+0.55\, \text{Offense}_i +
+0.25\, \text{Defense}_i +
+0.20\, \text{Reliability}_i
+\]
+
+These weights were selected heuristically, not learned from a training model. The weighting scheme reflects two project choices. First, offense receives more weight than defense because box scores capture offensive impact more directly than defensive impact. Within the offensive score, points per 40 minutes received the largest weight because scoring volume remains central to lineup value, while TS\% and eFG\% were used to ensure that efficient scorers were rewarded more than inefficient high-volume scorers. Assists per 40 minutes and three-pointers made per 40 minutes were included to capture creation and spacing, while turnovers were penalized because they directly reduce offensive possessions.
+
+On the defensive side, rebounds per 40 minutes received the largest weight because rebounding is one of the strongest and most stable defensive proxies available in a box-score-only setting. Steals and blocks were included to capture disruptive defensive actions, and fouls were penalized because excessive fouling harms defensive effectiveness. The reliability score weighted average minutes more than games played because minutes provide a stronger indication of role, coach trust, and sustained usage.
+
+It is also important to interpret these values correctly. The offensive, defensive, reliability, and composite scores are not percentages or values on a fixed 0-to-100 scale. They are weighted standardized indices. A value near 0 indicates roughly average performance relative to the Waterloo roster, positive values indicate above-average performance, and negative values indicate below-average performance. Larger positive values indicate stronger relative performance, so an offensive score of 1.307 is not a percentage; it indicates that the player is a strong offensive outlier relative to the team.
+
+\subsection{Starter Eligibility Screen}
+
+Before optimization, a starter-eligibility filter was applied to avoid unrealistic recommendations. A player was considered starter-eligible if:
+
+\begin{itemize}[leftmargin=1.5em]
+    \item the player appeared in at least 15 games, and
+    \item the player averaged at least 10 minutes per game.
+\end{itemize}
+
+Under this rule, 8 Waterloo players were classified as starter-eligible. This screen is a meaningful modeling choice because it prevents the optimizer from elevating players whose rate statistics may look good but whose minute load does not support a starter recommendation.
+
+\subsection{Lineup Optimization Formulation}
+
+Let \(x_i \in \{0,1\}\) indicate whether player \(i\) is selected in the starting lineup. Let \(g_i\) be a guard indicator and \(f_i\) be a forward indicator. The optimization problem is:
+
+\begin{align*}
+\max \quad & \text{LineupScore}(L) \\
+\text{s.t.} \quad & \sum_i x_i = 5 \\
+& \sum_i g_i x_i \geq 2 \\
+& \sum_i f_i x_i \geq 1 \\
+& \sum_i g_i x_i \leq 4 \\
+& x_i = 0 \quad \text{for injured players in injury scenarios} \\
+& x_i \in \{0,1\} \quad \forall i
+\end{align*}
+
+The baseline lineup objective was defined as:
+
+\begin{equation*}
+\begin{aligned}
+\text{LineupScore}(L) ={}& \sum_{i \in L} \text{Composite}_i
+  + 0.20\, \text{SpacingBonus}(L) \\
+& + 0.20\, \text{BallHandlingBonus}(L)
+  + 0.15\, \text{InteriorBonus}(L) \\
+& + \text{BalanceBonus}(L)
+\end{aligned}
+\end{equation*}
+
+The supporting role metrics were:
+
+\[
+\text{Spacing}_i = 0.60\, z(\text{3PM}/40) + 0.40\, z(\text{3P\%})
+\]
+
+\[
+\text{BallHandling}_i = 0.55\, z(\text{Assists}/40) - 0.45\, z(\text{Turnovers}/40)
+\]
+
+\[
+\text{Interior}_i = 0.75\, z(\text{Rebounds}/40) + 0.25\, z(\text{Blocks}/40)
+\]
+
+For a lineup \(L\), the bonus terms were defined using the strongest two players in each role:
+
+\begin{equation*}
+\begin{aligned}
+\text{SpacingBonus}(L) &= \frac{s_{(1)} + s_{(2)}}{2}, \\
+\text{BallHandlingBonus}(L) &= \frac{b_{(1)} + b_{(2)}}{2}, \\
+\text{InteriorBonus}(L) &= \frac{r_{(1)} + r_{(2)}}{2}.
+\end{aligned}
+\end{equation*}
+
+where \(s_{(1)} \ge s_{(2)}\), \(b_{(1)} \ge b_{(2)}\), and \(r_{(1)} \ge r_{(2)}\) are the top two player role scores in the lineup.
+
+The balance bonus was:
+
+\[
+\text{BalanceBonus}(L) =
+\begin{cases}
+0.15, & \text{if the lineup has a 2--3 or 3--2 guard-forward split,} \\
+0, & \text{otherwise.}
+\end{cases}
+\]
+
+Because the eligible pool was small, the optimization was solved by exhaustive enumeration. With 8 starter-eligible players, there were \(\binom{8}{5} = 56\) raw five-player combinations. Of these, 50 satisfied the position-balance constraints and were scored exactly.
+
+\subsection{Scenario Analysis}
+
+Two scenario classes were evaluated after solving the baseline model.
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Injury scenarios:} one baseline starter was removed at a time, followed by selected two-player injury cases.
+    \item \textbf{Opponent-specific scenarios:} the baseline lineup was re-evaluated using league-wide opponent box-score profiles, rewarding lineups whose spacing, ball-handling, or interior presence better matched the opponent's tendencies.
+\end{itemize}
+
+This step is important because the best baseline lineup is not sufficient if the goal is to support real coaching decisions.
+
+\subsection{Limitations}
+
+The model is deliberately transparent, but it also has clear limitations:
+
+\begin{itemize}[leftmargin=1.5em]
+    \item box scores do not capture true five-player chemistry,
+    \item defensive assignments and scheme fit are only approximated,
+    \item the component-score weights are heuristic rather than estimated from a large training sample, and
+    \item the opponent-adjustment layer is coarse because it is based only on league box-score tendencies.
+\end{itemize}
+
+Accordingly, the model should be interpreted as a decision-support framework rather than as a causal model of lineup performance.
+
+\section{Results and Analysis}
+
+\subsection{Data Summary and Player Ranking}
+
+The Waterloo dataset used for the final run contained 26 games, 265 player-game observations, and 14 players. After the starter-eligibility screen, 8 players remained in the primary optimization pool.
+
+Table~\ref{tab:player_scores} summarizes the leading player scores. One noteworthy result is Talya Kridli: despite ranking sixth in composite score, she was not starter-eligible because she appeared in only 13 games and averaged 6.92 minutes. This demonstrates that the reliability screen materially affected the decision process.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Top Players by Composite Score}
+\label{tab:player_scores}
+\begin{tabularx}{\textwidth}{@{}rXccrrrr@{}}
+\toprule
+Rank & Player & Pos. & Eligible & Offense & Defense & Reliability & Composite \\
+\midrule
+1 & Ghiselle Poblete & G & 1 & 1.307 & 0.276 & 0.945 & 0.977 \\
+2 & Jaime Newell & F & 1 & 0.587 & 1.786 & 0.999 & 0.969 \\
+3 & Carina Fiore & F & 1 & 0.381 & 0.286 & 0.908 & 0.463 \\
+4 & Kymora Stafford & G & 1 & 0.110 & 0.595 & 0.905 & 0.390 \\
+5 & Simran Lail & G & 1 & 0.527 & -0.335 & 0.561 & 0.318 \\
+6 & Talya Kridli & G & 0 & 0.596 & 0.513 & -1.003 & 0.255 \\
+7 & Olivia Tomlin & G & 1 & 0.033 & 0.136 & 0.718 & 0.196 \\
+8 & Yemi Oladipo & G & 1 & 0.048 & -0.131 & 0.830 & 0.159 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Two players clearly separate themselves from the rest of the roster. Ghiselle Poblete had the highest offensive score on the team and the highest composite score overall. Jaime Newell ranked second overall and was the dominant interior player in the model, posting the strongest defensive score and reliability score. These two players form the model's clearest anchors.
+
+\subsection{Baseline Best Lineup}
+
+The baseline recommended starting lineup was:
+
+\begin{itemize}[leftmargin=1.5em]
+    \item Ghiselle Poblete,
+    \item Jaime Newell,
+    \item Carina Fiore,
+    \item Kymora Stafford, and
+    \item Simran Lail.
+\end{itemize}
+
+This lineup achieved the highest lineup score of 3.842. Table~\ref{tab:baseline_lineup} shows the component scores of the five selected starters.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Baseline Best Starting Lineup}
+\label{tab:baseline_lineup}
+\begin{tabular}{llrrrr}
+\toprule
+Player & Pos. & Offense & Defense & Reliability & Composite \\
+\midrule
+Ghiselle Poblete & G & 1.307 & 0.276 & 0.945 & 0.977 \\
+Jaime Newell & F & 0.587 & 1.786 & 0.999 & 0.969 \\
+Carina Fiore & F & 0.381 & 0.286 & 0.908 & 0.463 \\
+Kymora Stafford & G & 0.110 & 0.595 & 0.905 & 0.390 \\
+Simran Lail & G & 0.527 & -0.335 & 0.561 & 0.318 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The composition of this lineup is sensible from a basketball standpoint. Poblete provides the strongest offensive engine, Newell provides interior and rebounding strength, Fiore offers a second forward and frontcourt stability, Stafford adds a reliable two-way guard, and Lail contributes additional offensive value and guard depth. Importantly, the lineup is not just a ranking of the five largest composite scores among eligible players; it is the five-player combination that performed best after the lineup-bonus terms were included.
+
+\subsection{Comparison to Alternative Feasible Lineups}
+
+The baseline lineup was strong but not overwhelmingly dominant. Table~\ref{tab:top_lineups} reports the top four feasible lineups.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Top Four Feasible Lineups}
+\label{tab:top_lineups}
+\begin{tabularx}{\textwidth}{lrrX}
+\toprule
+Rank & Score & Gap from Best & Lineup \\
+\midrule
+1 & 3.842 & 0.000 & Poblete, Newell, Fiore, Stafford, Lail \\
+2 & 3.694 & 0.148 & Poblete, Newell, Fiore, Stafford, Tomlin \\
+3 & 3.658 & 0.184 & Poblete, Newell, Fiore, Stafford, Oladipo \\
+4 & 3.620 & 0.222 & Poblete, Newell, Fiore, Lail, Tomlin \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Several useful insights follow from this table. First, the top lineup is meaningfully better than the second-best lineup, but the margin is not massive. Second, the top alternatives differ mostly at the final guard spot. That suggests the model sees Waterloo's last guard slot as the most replaceable component of the baseline lineup. Third, the top four lineups all retain Poblete, Newell, and Fiore, which indicates that those three are the most structurally important pieces of the lineup.
+
+This conclusion is reinforced by the top-10 lineup frequencies. Poblete and Newell appeared in all 10 of the top-10 feasible lineups, Fiore appeared in 8 of 10, Stafford and Lail appeared in 6 of 10 each, Tomlin and Oladipo appeared in 4 of 10 each, and Ashlyn Norris appeared in only 2 of 10. This is strong evidence that the model's baseline recommendation is anchored by a small and fairly stable core.
+
+\subsection{Single-Injury Scenario Analysis}
+
+Table~\ref{tab:single_injury} summarizes the single-injury runs.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Single-Injury Scenario Results}
+\label{tab:single_injury}
+\begin{tabularx}{\textwidth}{lXrr}
+\toprule
+Injured Player & Best Replacement Lineup & Score & Score Drop \\
+\midrule
+Ghiselle Poblete & Newell, Fiore, Stafford, Lail, Tomlin & 2.999 & 0.843 \\
+Jaime Newell & Poblete, Fiore, Stafford, Lail, Tomlin & 2.782 & 1.060 \\
+Carina Fiore & Poblete, Newell, Stafford, Lail, Tomlin & 3.408 & 0.434 \\
+Kymora Stafford & Poblete, Newell, Fiore, Lail, Tomlin & 3.620 & 0.222 \\
+Simran Lail & Poblete, Newell, Fiore, Stafford, Tomlin & 3.694 & 0.148 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The average lineup decline across the five single-injury cases was 0.541 points. Olivia Tomlin entered the optimal lineup in all five cases, making her the most consistent first replacement in the current model.
+
+The most damaging single injury was Jaime Newell. Removing Newell reduced the lineup score from 3.842 to 2.782, a drop of 1.060. This suggests that Newell is the hardest starter to replace because her value is not just individual quality, but also frontcourt scarcity. The roster has many guards and much less depth in reliable interior roles.
+
+The second-most damaging case was the loss of Ghiselle Poblete, which produced a score of 2.999 and a drop of 0.843. This reflects her position as the roster's strongest offensive player. By contrast, the smallest single-injury drop was the loss of Simran Lail, where the score only fell by 0.148. This confirms that the final guard spot is the most flexible element of the baseline five.
+
+\subsection{Two-Player Injury Scenario Analysis}
+
+Pair-injury scenarios provide a better picture of lineup resilience under heavier disruption. Table~\ref{tab:pair_injury} summarizes the tested cases.
+
+\begin{longtable}{@{}p{4.3cm}p{6.4cm}rr@{}}
+\caption{Two-Player Injury Scenario Results}\label{tab:pair_injury} \\
+\toprule
+Injured Players & Best Replacement Lineup & Score & Score Drop \\
+\midrule
+\endfirsthead
+\toprule
+Injured Players & Best Replacement Lineup & Score & Score Drop \\
+\midrule
+\endhead
+Carina Fiore, Ghiselle Poblete & Newell, Stafford, Lail, Tomlin, Oladipo & 2.527 & 1.315 \\
+Carina Fiore, Kymora Stafford & Poblete, Newell, Lail, Tomlin, Oladipo & 3.096 & 0.746 \\
+Carina Fiore, Simran Lail & Poblete, Newell, Stafford, Tomlin, Oladipo & 3.223 & 0.619 \\
+Ghiselle Poblete, Jaime Newell & Fiore, Stafford, Lail, Tomlin, Oladipo & 1.815 & 2.027 \\
+Ghiselle Poblete, Kymora Stafford & Newell, Fiore, Lail, Tomlin, Oladipo & 2.741 & 1.101 \\
+Ghiselle Poblete, Simran Lail & Newell, Fiore, Stafford, Tomlin, Oladipo & 2.729 & 1.113 \\
+Jaime Newell, Kymora Stafford & Poblete, Fiore, Lail, Tomlin, Oladipo & 2.470 & 1.372 \\
+Jaime Newell, Simran Lail & Poblete, Fiore, Stafford, Tomlin, Oladipo & 2.512 & 1.330 \\
+Kymora Stafford, Simran Lail & Poblete, Newell, Fiore, Tomlin, Oladipo & 3.436 & 0.406 \\
+\bottomrule
+\end{longtable}
+
+The average drop across the pair-injury scenarios was 1.114 points, more than double the average single-injury drop. The worst tested case was the loss of both Ghiselle Poblete and Jaime Newell, which reduced the lineup score to 1.815, a drop of 2.027 from baseline. That result is consistent with the player-level analysis: those two players are the clearest offensive and interior anchors in the model.
+
+The least damaging tested two-player case was the loss of Kymora Stafford and Simran Lail, which still left a lineup score of 3.436. This again suggests that Waterloo's guard rotation is more replaceable than its frontcourt and top-end scoring core. In nearly every two-injury case, Olivia Tomlin and Yemi Oladipo emerged as the main contingency replacements, which provides a useful practical insight into depth hierarchy.
+
+\subsection{Opponent-Adjusted Results}
+
+Opponent-adjusted runs were completed for Brock and Toronto Metropolitan. The results are shown in Table~\ref{tab:opponent_adjusted}.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Opponent-Adjusted Lineup Results}
+\label{tab:opponent_adjusted}
+\begin{tabularx}{\textwidth}{lXrr}
+\toprule
+Opponent & Recommended Lineup & Adjusted Score & Change from Baseline \\
+\midrule
+Brock & Poblete, Newell, Fiore, Stafford, Lail & 3.770 & -0.072 \\
+Toronto Metropolitan & Poblete, Newell, Fiore, Stafford, Lail & 3.616 & -0.226 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The starting five did not change for either tested opponent, although the expected score did. This is an important result: the baseline lineup appears robust across the tested matchups, and the opponent model mainly changes the expected quality of the lineup rather than the lineup identity itself. Against Toronto Metropolitan, the larger score reduction suggests the baseline unit is somewhat less favorable in that matchup than against Brock, but not enough to justify a different starting combination.
+
+\subsection{Overall Interpretation}
+
+Taken together, the results support four main conclusions.
+
+\begin{enumerate}[leftmargin=1.5em]
+    \item The baseline starting lineup is relatively clear. The best lineup outperformed the next-best feasible lineup by 0.148 and remained unchanged under both tested opponent adjustments.
+    \item Ghiselle Poblete and Jaime Newell are the two most important players in the current model. Poblete anchors offensive value, while Newell anchors interior value, rebounding, and defensive stability.
+    \item Olivia Tomlin is the most important contingency starter. She entered every optimal single-injury lineup and many of the pair-injury replacements.
+    \item Waterloo's greatest vulnerability is not general roster depth, but the loss of its top offensive and interior anchors. Guard replacements exist, but frontcourt and star-value losses are much harder to absorb.
+\end{enumerate}
+
+\section{Recommendations}
+
+The first recommendation is to use the baseline lineup of Ghiselle Poblete, Jaime Newell, Carina Fiore, Kymora Stafford, and Simran Lail as the default starting group when no injuries are present. This unit had the highest objective value, remained robust under the tested opponent adjustments, and was supported by a stable top-lineup structure.
+
+The second recommendation is to treat Olivia Tomlin as the primary contingency starter. She appeared in every optimal single-injury lineup, indicating that the model sees her as the most natural next option when the baseline five is disrupted.
+
+The third recommendation is to pay particular attention to frontcourt resilience. The largest single-injury drop occurred when Jaime Newell was removed, and the most severe two-player injury case involved the simultaneous loss of Newell and Poblete. This indicates that Waterloo is less protected against the loss of its top interior contributor than against the loss of one of its secondary guards.
+
+The fourth recommendation is methodological. Future iterations should include a sensitivity analysis on the scoring weights to show whether the same lineup remains optimal under reasonable weight changes. That would make the recommendation more defensible, especially because the current coefficients are heuristic rather than learned.
+
+The fifth recommendation is data-related. If richer data becomes available, the model should be extended with starter flags, plus-minus, on-off data, or play-by-play context. Those additions would improve the ability to distinguish between individual box-score production and true lineup impact.
+
+\appendix
+
+\section{Appendix}
+
+\subsection{Key Output Files}
+
+The analysis in this report was based on the following exported result files:
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \texttt{outputs/baseline\_best\_lineup.csv}
+    \item \texttt{outputs/top\_10\_lineups.csv}
+    \item \texttt{outputs/single\_injury\_scenarios.csv}
+    \item \texttt{outputs/pair\_injury\_scenarios.csv}
+    \item \texttt{outputs/opponent\_adjusted\_lineups.csv}
+    \item \texttt{outputs/player\_summary.csv}
+\end{itemize}
+
+\subsection{AI Usage Disclosure}
+
+AI tools were used as a support tool for writing, coding, and organization in this project. Specifically:
+
+\begin{itemize}[leftmargin=1.5em]
+    \item AI assisted with drafting and editing report language for structure and clarity.
+    \item AI assisted with Python coding support for data preparation and lineup-optimization logic.
+    \item AI assisted with refactoring and organizing project outputs into report-ready tables.
+\end{itemize}
+
+All numerical results, player rankings, and scenario interpretations reported here were tied directly to the project data and exported model outputs.
+
+\subsection{Compilation Note}
+
+This report is written in LaTeX so that formulas, tables, and section structure can be preserved cleanly. If a TeX compiler is installed locally, the file can be compiled with a standard command such as:
+
+\begin{verbatim}
+cd docs
+pdflatex final_report.tex
+\end{verbatim}
+
+\end{document}

@@ -1,0 +1,11 @@
+scenario,lineup_name,lineup_score,slot,player_name,position,composite_score,offense_score,defense_score,reliability_score
+opponent::Brock,best_available,3.77,1,Ghiselle Poblete,Guard,0.977,1.307,0.276,0.945
+opponent::Brock,best_available,3.77,2,Jaime Newell,Forward,0.969,0.587,1.786,0.999
+opponent::Brock,best_available,3.77,3,Carina Fiore,Forward,0.463,0.381,0.286,0.908
+opponent::Brock,best_available,3.77,4,Kymora Stafford,Guard,0.39,0.11,0.595,0.905
+opponent::Brock,best_available,3.77,5,Simran Lail,Guard,0.318,0.527,-0.335,0.561
+opponent::Toronto Metropolitan,best_available,3.616,1,Ghiselle Poblete,Guard,0.977,1.307,0.276,0.945
+opponent::Toronto Metropolitan,best_available,3.616,2,Jaime Newell,Forward,0.969,0.587,1.786,0.999
+opponent::Toronto Metropolitan,best_available,3.616,3,Carina Fiore,Forward,0.463,0.381,0.286,0.908
+opponent::Toronto Metropolitan,best_available,3.616,4,Kymora Stafford,Guard,0.39,0.11,0.595,0.905
+opponent::Toronto Metropolitan,best_available,3.616,5,Simran Lail,Guard,0.318,0.527,-0.335,0.561
